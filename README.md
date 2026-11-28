@@ -4,7 +4,7 @@
 
 # iPASide
 
-**Put any app on your iPhone, from Windows, with just your Apple ID.**
+**Put any app on your iPhone, from Windows or Linux, with just your Apple ID.**
 
 No jailbreak. No paid developer account. No closed-source middleman.
 
@@ -23,8 +23,10 @@ No jailbreak. No paid developer account. No closed-source middleman.
 
 ## Get started
 
+### Windows
+
 **1. Install iPASide.** Download the installer from the
-[latest release](https://github.com/pwnapplehat/iPASide/releases/latest) and run it.
+[latest release](https://github.com/SomeoneToldJotaroDolphins-AreGood/iPASide/releases/latest) and run it.
 It installs just for you and never asks for administrator rights.
 
 You also need Apple's **[Apple Devices](https://apps.microsoft.com/detail/9np83lwlpz9k)**
@@ -35,6 +37,31 @@ app (or iTunes) — that is what lets Windows talk to your iPhone over USB.
 > project does not have. Choose **More info ▸ Run anyway**. If you would rather not
 > trust a prebuilt file, every build step is scripted —
 > see [Build it yourself](#build-it-yourself).
+
+### Linux (AppImage)
+
+**1. Install `usbmuxd`** using your distribution's package manager so Linux can talk
+to your iPhone over USB (`avahi` is also recommended for Wi-Fi discovery, and
+`zenity` or `kdialog` for native file dialogs):
+
+```bash
+# Fedora / RHEL
+sudo dnf install usbmuxd avahi zenity
+
+# Ubuntu / Debian
+sudo apt install usbmuxd avahi-daemon zenity
+```
+
+**2. Run iPASide.** Download `iPASide-<version>-x86_64.AppImage`, mark it executable,
+and launch it:
+
+```bash
+chmod +x iPASide-*-x86_64.AppImage
+./iPASide-*-x86_64.AppImage
+```
+
+Auto-refresh on Linux creates a per-user systemd timer (`ipaside-autorefresh.timer`)
+to re-sign expiring apps around midday.
 
 **2. Sign in.** Open iPASide and sign in with your Apple ID, then enter the code
 Apple sends to your other device. A spare Apple ID is a good idea rather than your
@@ -211,6 +238,28 @@ A Windows app driving a Python engine that does the Apple-facing work:
   scheduled task runs `iPASide.exe --auto-refresh` to re-sign what is due.
 
 ## Build it yourself
+
+### Linux
+
+You need the **Flutter SDK** (3.44+), **Clang**, **CMake**, **Ninja**, **GTK3 development headers**, **patchelf**, and **Python 3.12** (`uv` recommended for portable AppImage builds):
+
+```bash
+# 1. Python engine (dev)
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+
+# 2. Tests
+.venv/bin/python -m pytest
+(cd src/iPASide.Flutter && flutter analyze --fatal-infos && flutter test)
+
+# 3. Run from source
+(cd src/iPASide.Flutter && flutter run -d linux)
+
+# 4. Build standalone AppImage
+bash packaging/build-appimage.sh
+```
+
+### Windows
 
 You need the **Flutter SDK** (3.44+) with **Visual Studio 2022** and its "Desktop
 development with C++" workload, and **Python 3.12**.

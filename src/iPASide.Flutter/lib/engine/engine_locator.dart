@@ -112,8 +112,9 @@ class EngineLocator {
       final String venvPython = _isWindows
           ? _join(<String>[repo, '.venv', 'Scripts', 'python.exe'])
           : _join(<String>[repo, '.venv', 'bin', 'python3']);
-      final String fileName =
-          File(venvPython).existsSync() ? venvPython : 'python';
+      final String fileName = File(venvPython).existsSync()
+          ? venvPython
+          : (_isWindows ? 'python' : 'python3');
       // -m puts the working directory on sys.path, which is how the package is
       // found -- PYTHONPATH is deliberately not used, since -E ignores it.
       final String engineDir = _join(<String>[repo, 'src', 'iPASide.Engine']);
@@ -124,8 +125,8 @@ class EngineLocator {
       );
     }
 
-    return const EngineLaunchSpec(
-      fileName: 'python',
+    return EngineLaunchSpec(
+      fileName: _isWindows ? 'python' : 'python3',
       prefixArgs: _moduleArgs,
     );
   }

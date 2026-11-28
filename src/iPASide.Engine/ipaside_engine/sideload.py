@@ -18,6 +18,7 @@ import plistlib
 import re
 import shutil
 import stat
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any, Callable
@@ -280,6 +281,10 @@ def _scratch_root(target: Path, deepest: int) -> Path:
     return Path(tempfile.gettempdir())
 
 
+def _enforce_max_path() -> bool:
+    return os.name == "nt"
+
+
 def _open_signed_dir(directory: str | None, deepest: int = 0) -> tuple[Path, Path]:
     """Return ``(signed folder, this run's scratch folder)``, creating both.
 
@@ -305,7 +310,7 @@ def _open_signed_dir(directory: str | None, deepest: int = 0) -> tuple[Path, Pat
 
     # Even the shortest root can be too small for a deep enough bundle on a machine
     # with a long user name. Say so, rather than letting zsign die on an fopen.
-    if deepest and len(str(scratch)) + _ZSIGN_HEADROOM + deepest > _MAX_PATH:
+    if _enforce_max_path() and deepest and len(str(scratch)) + _ZSIGN_HEADROOM + deepest > _MAX_PATH:
         shutil.rmtree(scratch, ignore_errors=True)
         raise SideloadError(
             f"This app's files are nested too deeply to sign on this machine: the "

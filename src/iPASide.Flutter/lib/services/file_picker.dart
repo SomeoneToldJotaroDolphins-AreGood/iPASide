@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import '../platform/linux_file_dialog.dart';
 import '../platform/windows_file_dialog.dart';
 
 /// Native file dialogs for the things the app opens.
@@ -77,6 +78,14 @@ class NativeFilePickerService implements FilePickerService {
 
   @override
   Future<String?> pickIpa() async {
+    if (Platform.isLinux) {
+      await _letTheTapPaint();
+      final List<String> chosen = await LinuxFileDialog.open(
+        title: ipaTitle,
+        filters: ipaFilters,
+      );
+      return chosen.isEmpty ? null : chosen.first;
+    }
     if (!Platform.isWindows) return null;
     await _letTheTapPaint();
 
@@ -89,6 +98,14 @@ class NativeFilePickerService implements FilePickerService {
 
   @override
   Future<List<String>> pickTweaks() async {
+    if (Platform.isLinux) {
+      await _letTheTapPaint();
+      return LinuxFileDialog.open(
+        title: tweaksTitle,
+        filters: tweakFilters,
+        allowMultiple: true,
+      );
+    }
     if (!Platform.isWindows) return const <String>[];
     await _letTheTapPaint();
 
@@ -101,6 +118,10 @@ class NativeFilePickerService implements FilePickerService {
 
   @override
   Future<String?> pickSignedFolder() async {
+    if (Platform.isLinux) {
+      await _letTheTapPaint();
+      return LinuxFileDialog.openFolder(title: signedFolderTitle);
+    }
     if (!Platform.isWindows) return null;
     await _letTheTapPaint();
 
@@ -109,6 +130,14 @@ class NativeFilePickerService implements FilePickerService {
 
   @override
   Future<String?> pickPairingFile() async {
+    if (Platform.isLinux) {
+      await _letTheTapPaint();
+      final List<String> chosen = await LinuxFileDialog.open(
+        title: pairingOpenTitle,
+        filters: pairingFilters,
+      );
+      return chosen.isEmpty ? null : chosen.first;
+    }
     if (!Platform.isWindows) return null;
     await _letTheTapPaint();
 
@@ -121,6 +150,15 @@ class NativeFilePickerService implements FilePickerService {
 
   @override
   Future<String?> savePairingFile({required String suggestedName}) async {
+    if (Platform.isLinux) {
+      await _letTheTapPaint();
+      return LinuxFileDialog.save(
+        title: pairingSaveTitle,
+        filters: pairingFilters,
+        fileName: suggestedName,
+        defaultExtension: 'plist',
+      );
+    }
     if (!Platform.isWindows) return null;
     await _letTheTapPaint();
 
@@ -134,6 +172,15 @@ class NativeFilePickerService implements FilePickerService {
 
   @override
   Future<String?> saveUnsignedIpa({required String suggestedName}) async {
+    if (Platform.isLinux) {
+      await _letTheTapPaint();
+      return LinuxFileDialog.save(
+        title: unsignedIpaSaveTitle,
+        filters: ipaFilters,
+        fileName: suggestedName,
+        defaultExtension: 'ipa',
+      );
+    }
     if (!Platform.isWindows) return null;
     await _letTheTapPaint();
 

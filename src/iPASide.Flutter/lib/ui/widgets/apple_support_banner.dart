@@ -103,7 +103,7 @@ class _Actions extends StatelessWidget {
     return Row(
       children: <Widget>[
         if (!waitingOnInstaller) ...<Widget>[
-          if (model.isMissing)
+          if (model.isMissing && !model.isLinuxSupport)
             AppButton(
               label: 'Install iTunes',
               icon: Icons.download_rounded,
@@ -112,7 +112,7 @@ class _Actions extends StatelessWidget {
               busy: model.isDownloading,
               onPressed: model.canDownload ? model.installItunes : null,
             )
-          else
+          else if (!model.isMissing)
             AppButton(
               label: 'Start the service',
               icon: Icons.play_arrow_rounded,
@@ -120,14 +120,19 @@ class _Actions extends StatelessWidget {
               compact: true,
               busy: model.isStartingService,
               onPressed: model.canStartService ? model.startService : null,
-              tooltip: 'Windows will ask for administrator rights',
+              tooltip: model.isLinuxSupport
+                  ? 'Your system will ask for administrator rights'
+                  : 'Windows will ask for administrator rights',
             ),
-          const SizedBox(width: Space.s2),
+          if (!model.isMissing || !model.isLinuxSupport)
+            const SizedBox(width: Space.s2),
         ],
         AppButton(
           label: 'Check again',
           compact: true,
-          tone: waitingOnInstaller ? ButtonTone.primary : ButtonTone.soft,
+          tone: waitingOnInstaller || (model.isMissing && model.isLinuxSupport)
+              ? ButtonTone.primary
+              : ButtonTone.soft,
           busy: model.isChecking,
           onPressed: model.canRecheck ? model.refresh : null,
         ),

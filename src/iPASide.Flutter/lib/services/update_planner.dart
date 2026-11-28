@@ -136,7 +136,11 @@ abstract final class UpdatePlanner {
   ///
   /// A release may eventually carry both an x64 and an arm64 installer; an ARM
   /// machine prefers the arm64 asset, everything else the plain one.
-  static ReleaseInfo parseRelease(String json, {String arch = 'x64'}) {
+  static ReleaseInfo parseRelease(
+    String json, {
+    String arch = 'x64',
+    String platform = 'windows',
+  }) {
     final Object? decoded = jsonDecode(json);
     if (decoded is! Map<String, dynamic>) return const ReleaseInfo();
 
@@ -145,6 +149,7 @@ abstract final class UpdatePlanner {
         decoded['html_url'] is String ? decoded['html_url'] as String : null;
     final setups = <({String name, String url})>[];
     String? sumsUrl;
+    final isLinux = platform.toLowerCase() == 'linux';
 
     final assets = decoded['assets'];
     if (assets is List) {
@@ -155,10 +160,18 @@ abstract final class UpdatePlanner {
         if (name is! String || url is! String) continue;
 
         final lower = name.toLowerCase();
-        if (lower.endsWith('.exe') && lower.contains('setup')) {
-          setups.add((name: name, url: url));
-        } else if (lower == 'sha256sums.txt') {
-          sumsUrl = url;
+        if (isLinux) {
+          if (lower.endsWith('.appimage')) {
+            setups.add((name: name, url: url));
+          } else if (lower == 'sha256sums.txt') {
+            sumsUrl = url;
+          }
+        } else {
+          if (lower.endsWith('.exe') && lower.contains('setup')) {
+            setups.add((name: name, url: url));
+          } else if (lower == 'sha256sums.txt') {
+            sumsUrl = url;
+          }
         }
       }
     }
@@ -178,7 +191,10 @@ abstract final class UpdatePlanner {
     String arch,
   ) {
     if (setups.isEmpty) return null;
-    bool isArm(String name) => name.toLowerCase().contains('arm64');
+    bool isArm(String name) {
+      final lower = name.toLowerCase();
+      return lower.contains('arm64') || lower.contains('aarch64');
+    }
 
     if (arch.toLowerCase() == 'arm64') {
       for (final setup in setups) {

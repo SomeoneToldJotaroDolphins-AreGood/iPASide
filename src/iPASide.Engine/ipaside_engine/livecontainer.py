@@ -37,7 +37,7 @@ from typing import Any, Callable
 
 import requests
 
-from . import apps, ipa as ipa_module, lockdown, provision, signing
+from . import apps, ipa as ipa_module, lockdown, pairing as pairing_module, provision, signing
 from .errors import EngineError
 
 #: LiveContainer's own identifier; the team id is appended for a free account.
@@ -75,7 +75,7 @@ SIDESTORE_DOCUMENTS = "/Documents/SideStore/Documents"
 PAIRING_NAME = "ALTPairingFile.mobiledevicepairing"
 
 #: Where usbmux keeps the pairing records this PC has for its devices.
-_LOCKDOWN_DIR = Path(r"C:\ProgramData\Apple\Lockdown")
+_LOCKDOWN_DIR = pairing_module.default_lockdown_dir()
 
 #: The SideStore bundled inside the +SideStore build, and the files it reads on first
 #: launch to import a signing certificate without the user having to sign in. Named and

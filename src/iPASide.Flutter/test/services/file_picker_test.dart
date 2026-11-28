@@ -94,10 +94,10 @@ void main() {
 
   group(
     'Non-Windows fallback',
-    // Calling these on Windows opens a real modal dialog and blocks until
-    // somebody dismisses it, which a test run cannot do.
-    skip: Platform.isWindows
-        ? 'shows a real dialog on Windows; covered by a manual run'
+    // Calling these on Windows or Linux opens a real modal dialog and blocks
+    // until somebody dismisses it, which a test run cannot do.
+    skip: Platform.isWindows || Platform.isLinux
+        ? 'shows a real dialog on desktop; covered by a manual run'
         : null,
     () {
       test('pickIpa reports a cancelled pick where there is no dialog', () async {

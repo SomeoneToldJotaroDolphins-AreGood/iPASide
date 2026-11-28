@@ -60,16 +60,20 @@ class AppButton extends StatelessWidget {
 
   Widget _primary(BuildContext context, bool hovered, bool pressed) {
     final p = context.palette;
+    final bg = !_enabled
+        ? p.accentDisabled
+        : pressed
+            ? p.accentPressed
+            : hovered
+                ? p.accentHover
+                : p.accent;
     return AnimatedContainer(
-      duration: Motion.base,
+      duration: Motion.fast,
       curve: Motion.curve,
-      transform: Matrix4.translationValues(0, hovered ? -1 : 0, 0),
       padding: _padding,
       decoration: BoxDecoration(
-        gradient: _enabled ? (hovered ? p.accentGradientHover : p.accentGradient) : null,
-        color: _enabled ? null : p.accentDisabled,
+        color: bg,
         borderRadius: Radii.rSmall,
-        boxShadow: _enabled && !pressed ? p.accentGlow : const [],
       ),
       child: _content(context, p.onAccent, p.onAccent),
     );
@@ -213,7 +217,6 @@ class ActionTile extends StatelessWidget {
       builder: (hovered, _) => AnimatedContainer(
         duration: Motion.base,
         curve: Motion.curve,
-        transform: Matrix4.translationValues(0, hovered ? -4 : 0, 0),
         padding: Pad.cardLarge,
         decoration: BoxDecoration(
           gradient: hovered ? p.cardHoverGradient : p.cardGradient,

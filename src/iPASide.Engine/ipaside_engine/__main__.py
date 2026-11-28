@@ -13,6 +13,7 @@ import getpass
 import io
 import json
 import os
+import signal
 import sys
 import threading
 from pathlib import Path
@@ -1158,7 +1159,22 @@ def _run_request(request: dict[str, Any], write_frame: Any) -> None:
     write_frame({"id": request_id, "type": "result", "ok": ok, "data": data, "error": error})
 
 
+def _install_linux_parent_death_signal() -> None:
+    """Ask the Linux kernel to send SIGTERM if the parent Flutter process dies."""
+    if not sys.platform.startswith("linux"):
+        return
+    try:
+        import ctypes
+
+        libc = ctypes.CDLL("libc.so.6", use_errno=False)
+        pr_set_pdeathsig = 1
+        libc.prctl(pr_set_pdeathsig, signal.SIGTERM)
+    except Exception:  # noqa: BLE001 - best-effort safeguard
+        pass
+
+
 def _cmd_serve(args: argparse.Namespace) -> int:
+    _install_linux_parent_death_signal()
     channel = _StdoutChannel(sys.stdout)
     reconfigure = getattr(sys.stdin, "reconfigure", None)
     if reconfigure is not None:

@@ -151,6 +151,33 @@ void main() {
         isNull,
       );
     });
+
+    test('selects AppImage assets on Linux matching arch', () {
+      final String releaseJson = _release(
+        tag: 'v1.3.0',
+        assets: <Map<String, String>>[
+          _asset('iPASide-Setup-1.3.0-x64.exe'),
+          _asset('iPASide-1.3.0-x86_64.AppImage'),
+          _asset('iPASide-1.3.0-aarch64.AppImage'),
+          _asset('SHA256SUMS.txt'),
+        ],
+      );
+
+      final x64Info = UpdatePlanner.parseRelease(
+        releaseJson,
+        arch: 'x64',
+        platform: 'linux',
+      );
+      expect(x64Info.setupName, 'iPASide-1.3.0-x86_64.AppImage');
+      expect(x64Info.sumsUrl, endsWith('SHA256SUMS.txt'));
+
+      final armInfo = UpdatePlanner.parseRelease(
+        releaseJson,
+        arch: 'arm64',
+        platform: 'linux',
+      );
+      expect(armInfo.setupName, 'iPASide-1.3.0-aarch64.AppImage');
+    });
   });
 
   group('UpdatePlanner.checksumMatches', () {

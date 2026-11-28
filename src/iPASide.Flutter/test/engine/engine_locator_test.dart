@@ -72,7 +72,7 @@ void main() {
         baseDirectory: root.path,
       ).resolve();
 
-      expect(spec.fileName, 'python');
+      expect(spec.fileName, Platform.isWindows ? 'python' : 'python3');
       expect(spec.prefixArgs, <String>['-E', '-u', '-X', 'utf8', '-m', 'ipaside_engine']);
     });
 
@@ -82,7 +82,7 @@ void main() {
         baseDirectory: root.path,
       ).resolve();
 
-      expect(spec.fileName, 'python');
+      expect(spec.fileName, Platform.isWindows ? 'python' : 'python3');
     });
 
     test('prefers the bundled interpreter beside the app', () {
@@ -117,7 +117,7 @@ void main() {
 
       final EngineLaunchSpec spec = locatorAt(root.path).resolve();
 
-      expect(spec.fileName, 'python');
+      expect(spec.fileName, Platform.isWindows ? 'python' : 'python3');
       // The working directory is how `-m` finds the package here.
       expect(spec.workingDirectory, path(<String>['src', 'iPASide.Engine']));
     });
@@ -150,7 +150,7 @@ void main() {
     test('falls back to bare python with no working directory', () {
       final EngineLaunchSpec spec = locatorAt(root.path).resolve();
 
-      expect(spec.fileName, 'python');
+      expect(spec.fileName, Platform.isWindows ? 'python' : 'python3');
       expect(spec.prefixArgs, <String>['-E', '-u', '-X', 'utf8', '-m', 'ipaside_engine']);
       expect(spec.workingDirectory, isNull);
     });
@@ -158,7 +158,7 @@ void main() {
     test('a spec describes itself for diagnostics', () {
       expect(
         locatorAt(root.path).resolve().toString(),
-        contains('fileName: python'),
+        contains('fileName: ${Platform.isWindows ? 'python' : 'python3'}'),
       );
     });
   });

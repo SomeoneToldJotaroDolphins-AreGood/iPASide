@@ -27,7 +27,10 @@ split ``services/update_service.dart`` uses for iPASide's own updater.
 from __future__ import annotations
 
 import os
+import shutil
+import socket
 import subprocess
+import sys
 import time
 from pathlib import Path
 from typing import Any, Callable
@@ -112,6 +115,111 @@ class AppleSupportError(EngineError):
 # --------------------------------------------------------------------------- #
 # Status
 # --------------------------------------------------------------------------- #
+def _host_os() -> str:
+    return os.name
+
+
+def _is_linux() -> bool:
+    return sys.platform.startswith("linux")
+
+
+def _usbmuxd_socket_path() -> Path | None:
+    for candidate in (Path("/var/run/usbmuxd"), Path("/run/usbmuxd")):
+        if candidate.is_socket():
+            return candidate
+    return None
+
+
+def _usbmuxd_socket_reachable() -> bool:
+    sock_path = _usbmuxd_socket_path()
+    if sock_path is None:
+        return False
+    try:
+        with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as sock:
+            sock.settimeout(1.0)
+            sock.connect(str(sock_path))
+        return True
+    except OSError:
+        return False
+
+
+def _usbmuxd_binary() -> str | None:
+    found = shutil.which("usbmuxd")
+    if found:
+        return found
+    for candidate in ("/usr/sbin/usbmuxd", "/usr/bin/usbmuxd", "/sbin/usbmuxd"):
+        if Path(candidate).is_file():
+            return candidate
+    return None
+
+
+def _usbmuxd_on_demand_available() -> bool:
+    for pattern_root in (
+        Path("/usr/lib/udev/rules.d"),
+        Path("/lib/udev/rules.d"),
+        Path("/etc/udev/rules.d"),
+    ):
+        if pattern_root.is_dir() and any(pattern_root.glob("*usbmuxd*")):
+            return True
+    for unit in (
+        Path("/usr/lib/systemd/system/usbmuxd.service"),
+        Path("/lib/systemd/system/usbmuxd.service"),
+        Path("/etc/systemd/system/usbmuxd.service"),
+    ):
+        if unit.is_file():
+            return True
+    return False
+
+
+def _linux_status() -> dict[str, Any]:
+    if _usbmuxd_socket_reachable():
+        return {
+            "state": RUNNING,
+            "service_name": "usbmuxd",
+            "service_state": "RUNNING",
+            "itunes_installed": False,
+            "itunes_version": None,
+            "detail": "usbmuxd is running; USB device I/O is available.",
+        }
+    binary = _usbmuxd_binary()
+    if binary is None:
+        return {
+            "state": MISSING,
+            "service_name": "usbmuxd",
+            "service_state": None,
+            "itunes_installed": False,
+            "itunes_version": None,
+            "detail": (
+                "usbmuxd is not installed, so iPASide cannot see any iPhone. "
+                "Install it with your package manager (e.g. sudo dnf install usbmuxd "
+                "or sudo apt install usbmuxd)."
+            ),
+        }
+    if _usbmuxd_on_demand_available():
+        return {
+            "state": RUNNING,
+            "service_name": "usbmuxd",
+            "service_state": "ON_DEMAND",
+            "itunes_installed": False,
+            "itunes_version": None,
+            "detail": (
+                "usbmuxd is installed and starts automatically when an iPhone is "
+                "plugged in over USB."
+            ),
+        }
+    return {
+        "state": STOPPED,
+        "service_name": "usbmuxd",
+        "service_state": "STOPPED",
+        "itunes_installed": False,
+        "itunes_version": None,
+        "detail": (
+            "usbmuxd is installed but not running. Start it with: "
+            "sudo systemctl start usbmuxd"
+        ),
+    }
+
+
 def status() -> dict[str, Any]:
     """Report the state of Apple's device stack on this machine.
 
@@ -120,7 +228,9 @@ def status() -> dict[str, Any]:
     The remaining fields are the evidence behind them, so a support conversation
     does not have to guess what was actually looked at.
     """
-    if os.name != "nt":
+    if _host_os() != "nt":
+        if _is_linux():
+            return _linux_status()
         return {
             "state": UNSUPPORTED,
             "service_name": SERVICE_NAME,
@@ -180,7 +290,7 @@ def _itunes_version() -> str | None:
     a 32-bit iTunes still gets its *service* state read correctly above, which is
     what every decision here actually turns on.
     """
-    if os.name != "nt":
+    if _host_os() != "nt":
         return None
     try:
         import winreg
@@ -224,7 +334,7 @@ def download_itunes(
 
     Running the installer is not this function's job; see the module docstring.
     """
-    if os.name != "nt":
+    if _host_os() != "nt":
         raise AppleSupportError("The iTunes installer is a Windows executable.")
 
     progress: ProgressFn = on_progress or (lambda *_args: None)
@@ -504,6 +614,46 @@ def _split_rdns(subject: str) -> list[str]:
 # --------------------------------------------------------------------------- #
 # Starting the service
 # --------------------------------------------------------------------------- #
+def _start_linux_usbmuxd() -> dict[str, Any]:
+    current = status()
+    if current["state"] == RUNNING:
+        return _start_result(True, "already_running", current["detail"], current)
+    if current["state"] == MISSING:
+        raise AppleSupportError(
+            "usbmuxd is not installed on this machine; install it with your package manager first."
+        )
+    pkexec = shutil.which("pkexec")
+    systemctl = shutil.which("systemctl")
+    if not pkexec or not systemctl:
+        return _start_result(
+            False,
+            "failed",
+            "Could not elevate automatically (pkexec/systemctl unavailable). Run: sudo systemctl start usbmuxd",
+            current,
+        )
+    try:
+        proc = subprocess.run(
+            [pkexec, systemctl, "start", "usbmuxd"],
+            capture_output=True,
+            text=True,
+            timeout=_ELEVATION_TIMEOUT_SECONDS,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return _start_result(False, "failed", f"Could not start usbmuxd: {exc}", status())
+    if proc.returncode in (126, 127):
+        return _start_result(
+            False,
+            "elevation_declined",
+            "Starting usbmuxd needs administrator rights, and the request was declined.",
+            status(),
+        )
+    after = status()
+    if proc.returncode == 0 and after["state"] == RUNNING:
+        return _start_result(True, "started", after["detail"], after)
+    detail = (proc.stderr or proc.stdout).strip() or "usbmuxd did not start."
+    return _start_result(False, "failed", detail, after)
+
+
 def start_service() -> dict[str, Any]:
     """Start the Apple Mobile Device Service, asking Windows for elevation.
 
@@ -516,7 +666,9 @@ def start_service() -> dict[str, Any]:
     Always reports the freshly re-read :func:`status` alongside, so a caller never
     has to guess whether the state it is showing survived the attempt.
     """
-    if os.name != "nt":
+    if _host_os() != "nt":
+        if _is_linux():
+            return _start_linux_usbmuxd()
         raise AppleSupportError(
             "Apple Mobile Device Service is a Windows service; there is nothing "
             "to start on this host."

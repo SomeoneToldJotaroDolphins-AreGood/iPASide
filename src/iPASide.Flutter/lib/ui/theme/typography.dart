@@ -41,6 +41,7 @@ class AppTextStyles {
   TextStyle get small => TextStyle(
         fontFamily: Fonts.sans,
         fontSize: FontSizes.small,
+        fontFeatures: const [FontFeature.tabularFigures()],
         color: _p.textPrimary,
       );
 
@@ -61,6 +62,7 @@ class AppTextStyles {
         fontFamily: Fonts.mono,
         fontFamilyFallback: Fonts.monoFallback,
         fontSize: FontSizes.small,
+        fontFeatures: const [FontFeature.tabularFigures()],
         color: _p.textPrimary,
       );
 

@@ -9,6 +9,8 @@ import 'dart:io';
 import 'package:ffi/ffi.dart';
 import 'package:win32/win32.dart';
 
+import 'linux_single_instance.dart';
+
 /// Name of the mutex held by the first GUI instance.
 const String singleInstanceMutexName = 'iPASide.SingleInstance.Mutex';
 
@@ -28,10 +30,13 @@ abstract class SingleInstanceGuard {
   void dispose();
 }
 
-/// The guard for this OS: a named Windows mutex, or the dev fallback elsewhere.
-SingleInstanceGuard createSingleInstanceGuard() => Platform.isWindows
-    ? WindowsSingleInstanceGuard()
-    : const NullSingleInstanceGuard();
+/// The guard for this OS: a named Windows mutex, an advisory file lock on
+/// Linux, or the dev fallback elsewhere.
+SingleInstanceGuard createSingleInstanceGuard() {
+  if (Platform.isWindows) return WindowsSingleInstanceGuard();
+  if (Platform.isLinux) return LinuxSingleInstanceGuard();
+  return const NullSingleInstanceGuard();
+}
 
 /// Cross-process single-instance detection backed by a named Windows mutex.
 ///

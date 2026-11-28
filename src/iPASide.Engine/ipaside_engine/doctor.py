@@ -174,8 +174,13 @@ def _check_amds() -> Check:
         apple_support.STOPPED: FAIL,
         apple_support.MISSING: FAIL,
     }.get(report["state"], WARN)
+    name = (
+        "USB device daemon (usbmuxd)"
+        if sys.platform.startswith("linux") and apple_support._host_os() != "nt"
+        else "Apple Mobile Device Service"
+    )
     return {
-        "name": "Apple Mobile Device Service",
+        "name": name,
         "status": status,
         "detail": report["detail"],
     }
@@ -221,8 +226,28 @@ def _check_anisette() -> Check:
 
 
 def _check_bonjour() -> Check:
-    """Optional: Bonjour enables Wi-Fi device discovery (USB works without it)."""
+    """Optional: Bonjour / Avahi enables Wi-Fi device discovery (USB works without it)."""
     if os.name != "nt":
+        if sys.platform.startswith("linux"):
+            avahi_sock = Path("/var/run/avahi-daemon/socket")
+            active = avahi_sock.is_socket()
+            if not active and shutil.which("systemctl"):
+                try:
+                    proc = subprocess.run(
+                        ["systemctl", "is-active", "--quiet", "avahi-daemon"],
+                        capture_output=True,
+                        timeout=5,
+                    )
+                    active = proc.returncode == 0
+                except (OSError, subprocess.SubprocessError):
+                    active = False
+            if active:
+                return {"name": "Avahi (Wi-Fi discovery)", "status": OK, "detail": "running"}
+            return {
+                "name": "Avahi (Wi-Fi discovery)",
+                "status": WARN,
+                "detail": "not running - optional, only needed for wireless install",
+            }
         return {"name": "Bonjour (Wi-Fi discovery)", "status": WARN, "detail": "optional"}
     state = _windows_service_state("Bonjour Service")
     if state == "RUNNING":

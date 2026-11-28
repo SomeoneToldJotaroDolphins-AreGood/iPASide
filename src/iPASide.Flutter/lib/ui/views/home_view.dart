@@ -6,7 +6,6 @@ import '../../viewmodels/apple_support_view_model.dart';
 import '../../viewmodels/device_selection.dart';
 import '../../viewmodels/home_view_model.dart';
 import '../../viewmodels/navigation_state.dart';
-import '../shell/logo_mark.dart';
 import '../theme/app_theme.dart';
 import '../widgets/apple_support_banner.dart';
 import '../widgets/buttons.dart';
@@ -131,42 +130,34 @@ class _Hero extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     return Container(
-      padding: const EdgeInsets.all(Space.s7),
+      padding: const EdgeInsets.only(bottom: Space.s5),
       decoration: BoxDecoration(
-        gradient: p.heroGradient,
-        borderRadius: Radii.rLarge,
-        border: Border.all(color: p.cardBorder),
-        boxShadow: p.cardShadow,
+        border: Border(bottom: BorderSide(color: p.hairline)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Sideload apps to your iPhone', style: context.t.display),
-                const SizedBox(height: Space.s2 + 2),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 560),
-                  child: Text(
-                    'Sign any .ipa with your free Apple ID and install it over USB or '
-                    'Wi-Fi \u2014 no jailbreak. iPASide auto-refreshes it before the '
-                    '7-day profile expires.',
-                    style: context.t.bodyMuted,
-                  ),
-                ),
-                const SizedBox(height: Space.s5),
-                AppButton(
-                  label: 'Sideload an app',
-                  icon: Icons.inventory_2_outlined,
-                  tone: ButtonTone.primary,
-                  onPressed: onSideload,
+                Text('Overview', style: context.t.display),
+                const SizedBox(height: Space.s1),
+                Text(
+                  'Sign and sideload .ipa packages over USB or Wi-Fi with '
+                  'automatic 7-day refresh.',
+                  style: context.t.bodyMuted,
                 ),
               ],
             ),
           ),
-          const SizedBox(width: Space.s6),
-          const LogoMark(size: 96),
+          const SizedBox(width: Space.s5),
+          AppButton(
+            label: 'Sideload an app',
+            icon: Icons.inventory_2_outlined,
+            tone: ButtonTone.primary,
+            onPressed: onSideload,
+          ),
         ],
       ),
     );

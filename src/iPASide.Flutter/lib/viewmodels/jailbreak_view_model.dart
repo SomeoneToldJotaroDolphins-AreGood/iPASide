@@ -1,6 +1,5 @@
-import 'dart:io';
-
 import '../engine/engine.dart';
+import '../platform/url_launcher.dart';
 import '../services/settings_store.dart';
 import '../ui/shell/nav_destination.dart';
 import 'base_view_model.dart';
@@ -19,24 +18,7 @@ const String _dopamineProjectUrl = 'https://github.com/opa334/Dopamine';
 /// The scheme is checked before handing the string to ``cmd /c start`` so a stray
 /// value can never steer it at an arbitrary scheme. Detached, like every other
 /// hand-off iPASide makes to the OS.
-Future<bool> _defaultLaunchUrl(String url) async {
-  final Uri? parsed = Uri.tryParse(url.trim());
-  if (parsed == null ||
-      !parsed.hasScheme ||
-      !(parsed.isScheme('https') || parsed.isScheme('http'))) {
-    return false;
-  }
-  try {
-    await Process.start(
-      'cmd',
-      <String>['/c', 'start', '', parsed.toString()],
-      mode: ProcessStartMode.detached,
-    );
-    return true;
-  } on Object {
-    return false;
-  }
-}
+Future<bool> _defaultLaunchUrl(String url) => launchWebUrl(url);
 
 /// The Jailbreak screen: advise on Dopamine compatibility, and install it.
 ///

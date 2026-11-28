@@ -55,80 +55,76 @@ class _TitleBarState extends State<TitleBar> with WindowListener {
   Widget build(BuildContext context) {
     final p = context.palette;
 
-    return SizedBox(
-      height: Sizes.titleBar,
-      child: Row(
-        children: [
-          // The drag area stops short of the caption buttons on purpose.
-          // DragToMoveArea listens for a double-tap, and a double-tap
-          // recogniser holds the gesture arena open for kDoubleTapTimeout, so
-          // any button underneath it does not fire until 300ms after the
-          // click. Windows itself does not let you drag a window by its
-          // caption buttons either.
-          Expanded(
-            child: DragToMoveArea(
-              child: Padding(
-                padding: Pad.titleBarBrand,
-                child: Row(
-                  children: [
-                    const LogoMark(size: Sizes.logoMark),
-                    const SizedBox(width: Space.s3 - 2),
-                    Text('iPASide', style: context.t.wordmark),
-                    const SizedBox(width: Space.s3 - 2),
-                    Container(
-                      padding: Pad.chip,
-                      decoration: BoxDecoration(
-                        color: p.bg2,
-                        borderRadius: Radii.rFull,
-                        border: Border.all(color: p.hairline),
-                      ),
-                      child: Text('free & open-source', style: context.t.smallMuted),
-                    ),
-                  ],
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: p.bg1,
+        border: Border(bottom: BorderSide(color: p.hairline)),
+      ),
+      child: SizedBox(
+        height: Sizes.titleBar,
+        child: Row(
+          children: [
+            // The drag area stops short of the caption buttons on purpose.
+            // DragToMoveArea listens for a double-tap, and a double-tap
+            // recogniser holds the gesture arena open for kDoubleTapTimeout, so
+            // any button underneath it does not fire until 300ms after the
+            // click. Windows itself does not let you drag a window by its
+            // caption buttons either.
+            Expanded(
+              child: DragToMoveArea(
+                child: Padding(
+                  padding: Pad.titleBarBrand,
+                  child: Row(
+                    children: [
+                      const LogoMark(size: Sizes.logoMark),
+                      const SizedBox(width: Space.s3 - 2),
+                      Text('iPASide', style: context.t.wordmark),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          Padding(
-            padding: Pad.titleBarActions,
-            child: Row(
-              children: [
-                GhostIconButton(
-                  icon: widget.isDark
-                      ? Icons.light_mode_outlined
-                      : Icons.dark_mode_outlined,
-                  tooltip: 'Toggle theme',
-                  onPressed: widget.onToggleTheme,
-                ),
-                const SizedBox(width: Space.s2),
-                GhostIconButton(
-                  icon: Icons.remove,
-                  tooltip: 'Minimize',
-                  width: Sizes.captionButtonWidth,
-                  height: Sizes.captionButtonHeight,
-                  onPressed: windowManager.minimize,
-                ),
-                GhostIconButton(
-                  icon: _maximized
-                      ? Icons.filter_none_rounded
-                      : Icons.crop_square_rounded,
-                  tooltip: _maximized ? 'Restore' : 'Maximize',
-                  width: Sizes.captionButtonWidth,
-                  height: Sizes.captionButtonHeight,
-                  onPressed: _toggleMaximize,
-                ),
-                GhostIconButton(
-                  icon: Icons.close_rounded,
-                  tooltip: 'Close',
-                  danger: true,
-                  width: Sizes.captionButtonWidth,
-                  height: Sizes.captionButtonHeight,
-                  onPressed: windowManager.close,
-                ),
-              ],
+            Padding(
+              padding: Pad.titleBarActions,
+              child: Row(
+                children: [
+                  GhostIconButton(
+                    icon: widget.isDark
+                        ? Icons.light_mode_outlined
+                        : Icons.dark_mode_outlined,
+                    tooltip: 'Toggle theme',
+                    onPressed: widget.onToggleTheme,
+                  ),
+                  const SizedBox(width: Space.s2),
+                  GhostIconButton(
+                    icon: Icons.remove,
+                    tooltip: 'Minimize',
+                    width: Sizes.captionButtonWidth,
+                    height: Sizes.captionButtonHeight,
+                    onPressed: windowManager.minimize,
+                  ),
+                  GhostIconButton(
+                    icon: _maximized
+                        ? Icons.filter_none_rounded
+                        : Icons.crop_square_rounded,
+                    tooltip: _maximized ? 'Restore' : 'Maximize',
+                    width: Sizes.captionButtonWidth,
+                    height: Sizes.captionButtonHeight,
+                    onPressed: _toggleMaximize,
+                  ),
+                  GhostIconButton(
+                    icon: Icons.close_rounded,
+                    tooltip: 'Close',
+                    danger: true,
+                    width: Sizes.captionButtonWidth,
+                    height: Sizes.captionButtonHeight,
+                    onPressed: windowManager.close,
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -26,7 +26,9 @@ and place the file.
 from __future__ import annotations
 
 import asyncio
+import os
 import plistlib
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
@@ -34,8 +36,18 @@ from typing import Any, Iterable
 from . import apps, paths
 from .errors import EngineError
 
+
+def default_lockdown_dir() -> Path:
+    """Where usbmux keeps the pairing records this host has for its devices."""
+    if os.name == "nt":
+        return Path(r"C:\ProgramData\Apple\Lockdown")
+    if sys.platform == "darwin":
+        return Path("/var/db/lockdown")
+    return Path("/var/lib/lockdown")
+
+
 #: Where usbmux keeps the pairing records this PC has for its devices.
-_APPLE_LOCKDOWN_DIR = Path(r"C:\ProgramData\Apple\Lockdown")
+_APPLE_LOCKDOWN_DIR = default_lockdown_dir()
 _LOCKDOWN_DIR = _APPLE_LOCKDOWN_DIR
 
 #: Keys iLoader adds so a Remote Pairing tunnel can start. ``alt_irk`` is useful
@@ -144,6 +156,7 @@ def pairing_dir() -> Path:
     """
     path = paths.data_dir() / "pairing"
     path.mkdir(parents=True, exist_ok=True)
+    paths._chmod_private(path)
     return path
 
 
@@ -676,18 +689,50 @@ def _installed_consumers(serial: str) -> tuple[list[dict[str, Any]], bool, str |
     return consumers, True, None
 
 
+def _read_usbmux_pair_record(udid: str) -> dict[str, Any] | None:
+    """Fallback for Linux where /var/lib/lockdown is 0640 root:usbmuxd.
+
+    usbmuxd itself serves the pairing record over its Unix socket via ReadPairRecord,
+    so unprivileged apps can still obtain the record for SideStore/LiveContainer.
+    """
+    try:
+        from pymobiledevice3.usbmux import create_mux
+
+        from ._asyncutil import run
+
+        async def _fetch() -> dict[str, Any] | None:
+            mux = await create_mux()
+            try:
+                record = await mux.get_pair_record(udid)
+                return dict(record) if isinstance(record, dict) else None
+            finally:
+                await mux.close()
+
+        return run(_fetch())
+    except Exception:  # noqa: BLE001 - best-effort fallback
+        return None
+
+
 def _load_lockdown(udid: str, lockdown_dir: Path) -> dict[str, Any]:
     """The usbmux plist for ``udid``, or PairingError when there is none."""
     source = _find_lockdown_file(udid, lockdown_dir)
-    if source is None:
-        raise PairingError(_missing_record_message())
-    try:
-        parsed = plistlib.loads(source.read_bytes())
-    except (OSError, ValueError) as exc:
-        raise PairingError(f"The pairing record at {source} could not be read: {exc}") from exc
-    if not isinstance(parsed, dict):
-        raise PairingError(f"The pairing record at {source} is not a dictionary.")
-    return parsed
+    if source is not None:
+        try:
+            parsed = plistlib.loads(source.read_bytes())
+        except (OSError, ValueError) as exc:
+            if _uses_apple_lockdown(lockdown_dir):
+                from_mux = _read_usbmux_pair_record(udid)
+                if from_mux is not None:
+                    return from_mux
+            raise PairingError(f"The pairing record at {source} could not be read: {exc}") from exc
+        if not isinstance(parsed, dict):
+            raise PairingError(f"The pairing record at {source} is not a dictionary.")
+        return parsed
+    if _uses_apple_lockdown(lockdown_dir):
+        from_mux = _read_usbmux_pair_record(udid)
+        if from_mux is not None:
+            return from_mux
+    raise PairingError(_missing_record_message())
 
 
 def _find_lockdown_file(udid: str, lockdown_dir: Path) -> Path | None:

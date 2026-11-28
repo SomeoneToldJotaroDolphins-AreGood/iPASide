@@ -132,6 +132,7 @@ def test_an_impossible_path_is_refused_with_a_reason(tmp_path, monkeypatch):
     """
     long_temp = tmp_path / ("t" * 120)
     long_temp.mkdir()
+    monkeypatch.setattr(sideload, "_enforce_max_path", lambda: True)
     monkeypatch.setattr(sideload.tempfile, "gettempdir", lambda: str(long_temp))
 
     with pytest.raises(sideload.SideloadError) as excinfo:
@@ -146,6 +147,7 @@ def test_an_impossible_path_is_refused_with_a_reason(tmp_path, monkeypatch):
 def test_a_refused_run_leaves_no_scratch_behind(tmp_path, monkeypatch):
     long_temp = tmp_path / ("t" * 120)
     long_temp.mkdir()
+    monkeypatch.setattr(sideload, "_enforce_max_path", lambda: True)
     monkeypatch.setattr(sideload.tempfile, "gettempdir", lambda: str(long_temp))
 
     before = set(long_temp.iterdir())

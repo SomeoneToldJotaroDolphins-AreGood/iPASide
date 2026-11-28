@@ -1,10 +1,12 @@
 import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 
 import '../platform/app_paths.dart';
+import '../platform/url_launcher.dart';
 import 'update_planner.dart';
 
 /// Starts a detached OS process. Returns once the launch has been accepted.
@@ -59,7 +61,7 @@ class UpdateService {
   UpdateService({
     required this.currentVersion,
     AppPaths? paths,
-    this.owner = 'pwnapplehat',
+    this.owner = 'SomeoneToldJotaroDolphins-AreGood',
     this.repo = 'iPASide',
     HttpClient? httpClient,
     void Function(String message)? log,
@@ -106,11 +108,9 @@ class UpdateService {
   /// steer `cmd /c start` at an arbitrary scheme.
   Future<bool> openReleaseNotes([String? url]) async {
     final Uri target = resolveReleaseNotesUri(url);
+    final (String exe, List<String> args) = commandForUrl(target.toString());
     try {
-      await _launchDetached(
-        'cmd',
-        <String>['/c', 'start', '', target.toString()],
-      );
+      await _launchDetached(exe, args);
       return true;
     } on Object catch (error) {
       _log('failed to open release notes: $error');
@@ -155,7 +155,11 @@ class UpdateService {
         );
       }
 
-      final release = UpdatePlanner.parseRelease(json, arch: _architecture);
+      final release = UpdatePlanner.parseRelease(
+        json,
+        arch: _architecture,
+        platform: Platform.operatingSystem,
+      );
       final latest = AppVersion.tryParse(release.tag);
       final releasePage = release.htmlUrl ?? releasesPage.toString();
       if (latest == null || latest <= running) {
@@ -199,7 +203,11 @@ class UpdateService {
         );
       }
 
-      final release = UpdatePlanner.parseRelease(json, arch: _architecture);
+      final release = UpdatePlanner.parseRelease(
+        json,
+        arch: _architecture,
+        platform: Platform.operatingSystem,
+      );
       final latest = AppVersion.tryParse(release.tag);
       final releasePage = release.htmlUrl ?? releasesPage.toString();
 
@@ -302,6 +310,25 @@ class UpdateService {
   Future<bool> installStaged(PendingUpdate update) async {
     if (!File(update.setupPath).existsSync()) return false;
     try {
+      if (Platform.isLinux) {
+        await Process.run('chmod', <String>['+x', update.setupPath]);
+        final String? currentAppImage = Platform.environment['APPIMAGE'];
+        if (currentAppImage != null && currentAppImage.isNotEmpty) {
+          try {
+            final File target = File(currentAppImage);
+            final File temp = File('$currentAppImage.new');
+            await File(update.setupPath).copy(temp.path);
+            await Process.run('chmod', <String>['+x', temp.path]);
+            await temp.rename(target.path);
+            await _launchDetached(target.path, const <String>[]);
+            return true;
+          } on Object catch (error) {
+            _log('in-place AppImage replace skipped ($error); launching staged copy');
+          }
+        }
+        await _launchDetached(update.setupPath, const <String>[]);
+        return true;
+      }
       await _launchDetached(update.setupPath, silentInstallArgs);
       return true;
     } on Object catch (error) {
@@ -311,8 +338,13 @@ class UpdateService {
   }
 
   String get _architecture {
-    final arch = Platform.environment['PROCESSOR_ARCHITECTURE']?.toLowerCase();
-    return arch != null && arch.contains('arm') ? 'arm64' : 'x64';
+    final Abi abi = Abi.current();
+    if (abi == Abi.linuxArm64 ||
+        abi == Abi.windowsArm64 ||
+        abi == Abi.macosArm64) {
+      return 'arm64';
+    }
+    return 'x64';
   }
 
   Future<String?> _getString(Uri uri) async {

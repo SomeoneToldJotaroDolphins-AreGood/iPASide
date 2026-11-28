@@ -40,7 +40,6 @@ class AppCard extends StatelessWidget {
     return AnimatedContainer(
       duration: Motion.base,
       curve: Motion.curve,
-      transform: Matrix4.translationValues(0, hovered ? -3 : 0, 0),
       padding: padding,
       decoration: BoxDecoration(
         gradient: gradient ?? (hovered ? p.cardHoverGradient : p.cardGradient),

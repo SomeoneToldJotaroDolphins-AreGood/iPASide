@@ -71,7 +71,13 @@ class AppleSupportViewModel extends BaseViewModel {
   /// Whether the banner has anything to show.
   bool get hasNotice => blocksDevices && _hasChecked;
 
-  bool get canDownload => isMissing && !isBusy && !_installerRunning;
+  bool get _isLinuxService => _status?.serviceName == 'usbmuxd';
+
+  /// Whether this host uses Linux `usbmuxd` rather than Windows AMDS/iTunes.
+  bool get isLinuxSupport => _isLinuxService;
+
+  bool get canDownload =>
+      isMissing && !_isLinuxService && !isBusy && !_installerRunning;
 
   bool get canStartService => isStopped && !isBusy;
 
@@ -81,6 +87,11 @@ class AppleSupportViewModel extends BaseViewModel {
 
   /// The banner's headline.
   String get title {
+    if (_isLinuxService) {
+      if (isMissing) return "Linux can't reach an iPhone yet";
+      if (isStopped) return "usbmuxd isn't running";
+      return 'Apple device support';
+    }
     if (isMissing) {
       // Two very different situations: a machine that never had the Apple stack,
       // and one whose iTunes has lost its service and needs repairing.
@@ -103,7 +114,7 @@ class AppleSupportViewModel extends BaseViewModel {
           'iPASide will see your iPhone without a restart.';
     }
     final String detail = _status?.detail ?? '';
-    if (isMissing) {
+    if (isMissing && !_isLinuxService) {
       return '$detail iPASide can download it from Apple '
           '(about 200 MB) and verify Apple signed it before running it.';
     }
@@ -113,6 +124,11 @@ class AppleSupportViewModel extends BaseViewModel {
   /// Why USB is unavailable, for a screen that has to explain a blank field;
   /// null when Apple's service is not the reason.
   String? get usbBlockedReason {
+    if (_isLinuxService) {
+      if (isMissing) return "usbmuxd isn't installed.";
+      if (isStopped) return "usbmuxd isn't running.";
+      return null;
+    }
     if (isMissing) return "Apple's device service isn't installed.";
     if (isStopped) return "Apple's device service isn't running.";
     return null;
@@ -121,6 +137,15 @@ class AppleSupportViewModel extends BaseViewModel {
   /// Why no device is visible, for a screen that would otherwise tell the user to
   /// plug in a cable they have already plugged in; null when that advice is right.
   String? get deviceBlockedMessage {
+    if (_isLinuxService) {
+      if (isMissing) {
+        return "usbmuxd isn't installed, so iPASide cannot reach an iPhone over USB.";
+      }
+      if (isStopped) {
+        return "usbmuxd isn't running, so iPASide cannot reach an iPhone right now.";
+      }
+      return null;
+    }
     if (isMissing) {
       return "Apple's device service isn't installed, so Windows "
           'cannot reach an iPhone at all \u2014 over USB or Wi-Fi.';

@@ -86,7 +86,8 @@ def windows_host(monkeypatch):
     *is* installed) as in CI (where it is not), so both signals are pinned rather
     than read.
     """
-    monkeypatch.setattr(apple_support.os, "name", "nt")
+    monkeypatch.setattr(apple_support, "_host_os", lambda: "nt")
+    monkeypatch.setattr(apple_support, "_is_linux", lambda: False)
     monkeypatch.setattr(apple_support, "_itunes_version", lambda: None)
     monkeypatch.setattr(
         apple_support, "_mobile_device_support_dir", lambda: paths.data_dir() / "absent"
@@ -186,7 +187,7 @@ class TestStatus:
         assert apple_support.status()["itunes_installed"] is True
 
     def test_a_non_windows_host_reports_unsupported_rather_than_crashing(self, monkeypatch):
-        monkeypatch.setattr(apple_support.os, "name", "posix")
+        monkeypatch.setattr(apple_support, "_host_os", lambda: "posix")
         state = apple_support.status()
 
         assert state["state"] == apple_support.UNSUPPORTED
@@ -211,7 +212,7 @@ class TestDoctorAgrees:
         assert check["detail"] == apple_support.status()["detail"]
 
     def test_a_non_windows_host_warns_rather_than_failing(self, monkeypatch):
-        monkeypatch.setattr(apple_support.os, "name", "posix")
+        monkeypatch.setattr(apple_support, "_host_os", lambda: "posix")
         check = doctor._check_amds()
 
         assert check["status"] == doctor.WARN
@@ -371,7 +372,7 @@ class TestDownloadRefusals:
         self, http, monkeypatch, tmp_path
     ):
         calls = http(_FakeResponse())
-        monkeypatch.setattr(apple_support.os, "name", "posix")
+        monkeypatch.setattr(apple_support, "_host_os", lambda: "posix")
 
         with pytest.raises(apple_support.AppleSupportError, match="Windows"):
             apple_support.download_itunes(str(tmp_path))
@@ -487,7 +488,7 @@ class TestStartService:
             apple_support.start_service()
 
     def test_a_non_windows_host_has_no_service_to_start(self, monkeypatch):
-        monkeypatch.setattr(apple_support.os, "name", "posix")
+        monkeypatch.setattr(apple_support, "_host_os", lambda: "posix")
 
         with pytest.raises(apple_support.AppleSupportError, match="Windows service"):
             apple_support.start_service()

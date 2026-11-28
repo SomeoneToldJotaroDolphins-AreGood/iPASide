@@ -6,6 +6,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import 'linux_background_refresh_scheduler.dart';
+
 /// Name of the OS scheduled task, matched exactly by create, delete and query.
 const String autoRefreshTaskName = 'iPASide Auto-Refresh';
 
@@ -41,12 +43,13 @@ abstract class BackgroundRefreshScheduler {
   Future<void> setEnabled(bool enabled);
 }
 
-/// The scheduler for this OS: `schtasks` on Windows, the unsupported fallback
-/// elsewhere.
-BackgroundRefreshScheduler createBackgroundRefreshScheduler() =>
-    Platform.isWindows
-    ? const WindowsBackgroundRefreshScheduler()
-    : const UnsupportedBackgroundRefreshScheduler();
+/// The scheduler for this OS: `schtasks` on Windows, a user systemd timer on
+/// Linux, or the unsupported fallback elsewhere.
+BackgroundRefreshScheduler createBackgroundRefreshScheduler() {
+  if (Platform.isWindows) return const WindowsBackgroundRefreshScheduler();
+  if (Platform.isLinux) return LinuxBackgroundRefreshScheduler();
+  return const UnsupportedBackgroundRefreshScheduler();
+}
 
 /// Manages the "iPASide Auto-Refresh" Windows Scheduled Task - daily at noon,
 /// running `"{exe}" --auto-refresh` - through `schtasks.exe`.

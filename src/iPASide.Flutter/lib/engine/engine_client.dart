@@ -562,6 +562,15 @@ class EngineClient with EngineCommandRunner {
         // taskkill missing or refused; the direct kill still applies.
         _log('taskkill for pid ${process.pid} failed: $error');
       }
+    } else if (Platform.isLinux) {
+      try {
+        await Process.run(
+          'pkill',
+          <String>['-TERM', '-P', '${process.pid}'],
+        );
+      } catch (error) {
+        _log('pkill for children of ${process.pid} failed: $error');
+      }
     }
     try {
       process.kill(ProcessSignal.sigkill);

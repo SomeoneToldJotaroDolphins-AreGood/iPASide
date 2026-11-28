@@ -128,7 +128,7 @@ class _SidebarItem extends StatelessWidget {
           padding: Pad.listItem,
           decoration: BoxDecoration(
             color: selected
-                ? p.accentSelection
+                ? p.surfaceHover
                 : pressed
                     ? p.surfacePressed
                     : hovered
@@ -138,6 +138,15 @@ class _SidebarItem extends StatelessWidget {
           ),
           child: Row(
             children: [
+              Container(
+                width: 2.5,
+                height: 18,
+                margin: const EdgeInsets.only(right: Space.s2 + 2),
+                decoration: BoxDecoration(
+                  color: selected ? p.accent : Colors.transparent,
+                  borderRadius: Radii.rFull,
+                ),
+              ),
               Icon(
                 destination.icon,
                 size: Sizes.icon,

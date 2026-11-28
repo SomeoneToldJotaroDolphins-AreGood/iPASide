@@ -54,10 +54,10 @@ abstract final class Pad {
 
 /// Corner radii.
 abstract final class Radii {
-  static const double tiny = 4;
-  static const double small = 6;
-  static const double medium = 10;
-  static const double large = 14;
+  static const double tiny = 3;
+  static const double small = 5;
+  static const double medium = 7;
+  static const double large = 8;
   static const double full = 999;
 
   static const rTiny = BorderRadius.all(Radius.circular(tiny));
@@ -123,9 +123,9 @@ abstract final class Sizes {
   static const double iconButton = 32;
   static const double captionButtonWidth = 46;
   static const double captionButtonHeight = 32;
-  static const double titleBar = 46;
-  static const double sidebar = 220;
-  static const double sidebarItem = 36;
+  static const double titleBar = 40;
+  static const double sidebar = 208;
+  static const double sidebarItem = 34;
   static const double dialogMax = 440;
   static const double dialogMin = 320;
   static const double contentMax = 860;
@@ -149,6 +149,12 @@ abstract final class FontSizes {
 /// Font families. Inter ships with the app; mono falls back through the stack.
 abstract final class Fonts {
   static const String sans = 'Inter';
-  static const List<String> monoFallback = ['Menlo', 'monospace'];
+  static const List<String> monoFallback = [
+    'JetBrains Mono',
+    'DejaVu Sans Mono',
+    'Liberation Mono',
+    'Menlo',
+    'monospace',
+  ];
   static const String mono = 'Consolas';
 }

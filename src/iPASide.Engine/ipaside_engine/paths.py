@@ -28,11 +28,32 @@ def resource_dir() -> Path:
     return Path(__file__).parent
 
 
+def _chmod_private(path: Path) -> None:
+    """Restrict sensitive state directories to the current user on POSIX."""
+    if os.name == "nt":
+        return
+    try:
+        path.chmod(0o700)
+    except OSError:
+        pass
+
+
 def data_dir() -> Path:
     """Per-user application data directory (created if missing)."""
-    base = os.environ.get("LOCALAPPDATA") or os.path.join(
-        os.path.expanduser("~"), ".local", "share"
-    )
+    if os.name == "nt":
+        base = os.environ.get("LOCALAPPDATA") or os.path.join(
+            os.path.expanduser("~"), "AppData", "Local"
+        )
+    elif sys.platform == "darwin":
+        base = os.environ.get("LOCALAPPDATA") or os.path.join(
+            os.path.expanduser("~"), "Library", "Application Support"
+        )
+    else:
+        base = (
+            os.environ.get("LOCALAPPDATA")
+            or os.environ.get("XDG_DATA_HOME")
+            or os.path.join(os.path.expanduser("~"), ".local", "share")
+        )
     path = Path(base) / APP_NAME
     path.mkdir(parents=True, exist_ok=True)
     return path
@@ -54,6 +75,7 @@ def session_dir() -> Path:
     """Directory holding the Apple account session + pending 2FA state."""
     path = data_dir() / "session"
     path.mkdir(parents=True, exist_ok=True)
+    _chmod_private(path)
     return path
 
 
@@ -109,6 +131,7 @@ def signing_dir(account_slug_: str | None = None) -> Path:
     if account_slug_:
         path = path / account_slug_
     path.mkdir(parents=True, exist_ok=True)
+    _chmod_private(path)
     return path
 
 
